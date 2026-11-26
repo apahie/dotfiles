@@ -88,7 +88,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "jq -rj '[(if .model.display_name then \"🤖 \\(.model.display_name)\" else empty end),(if .context_window.used_percentage then \"💬 ctx:\\(.context_window.used_percentage|round)%\" else empty end),(if .rate_limits then \"🔥 5h:\\(.rate_limits.five_hour.used_percentage|round)% 7d:\\(.rate_limits.seven_day.used_percentage|round)% | 🔄 \\(.rate_limits.five_hour.resets_at | strflocaltime(\"%H:%M\"))\" else empty end)]|join(\" | \")'"
+    "command": "jq -rj '[(if .model.display_name then \"🤖 \\(.model.display_name)\" else empty end),(if .context_window.used_percentage then \"💬 ctx:\\(.context_window.used_percentage|round)%\" else empty end),([(.rate_limits.five_hour // empty | \"5h:\\(.used_percentage|round)%(\\(.resets_at|strflocaltime(\"%H:%M\")))\"),(.rate_limits.seven_day // empty | \"7d:\\(.used_percentage|round)%(\\(.resets_at|strflocaltime(\"%m/%d %H:%M\")))\")] | if length > 0 then \"🔥 \" + join(\" \") else empty end)] | join(\" | \")'"
   },
   "enabledPlugins": {
     "gopls-lsp@claude-plugins-official": true,
