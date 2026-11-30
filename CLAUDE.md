@@ -54,3 +54,4 @@ dotfiles管理リポジトリ。`setup.sh` で環境構築を一括実行する�
 - Claude Code の `settings.json`（base）は overlay 側が overlay 断片とマージし実体 `~/.claude/settings.json` を生成する（ユーザーレベルの `settings.local.json` は Claude Code に読み込まれないため）。
 - `~/.claude/agents/`, `~/.claude/skills/` は overlay 側が同名衝突しない範囲で追加する。
 - mise の `MISE_ENV` で `config.<env>.toml` が overlay 側から merge 読み込みされる。
+- fish 関数 `concierge` が読むコンシェルジュの指示 `~/.claude/concierge-prompt.md` は、setup.sh がこのリポジトリの `.claude-linux/concierge-prompt.md` へ張る symlink だが、overlay 側が自分の指示へ張り替えることがある。指示は overlay 側と独立に管理し、共通部分の修正は互いに反映されない。起動場所の vault は `VAULT_NAME` で切り替わる。

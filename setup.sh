@@ -123,6 +123,8 @@ link_file "$SCRIPT_DIR/.config/nvim" "$HOME/.config/nvim"
 # Claude Code - settings
 link_file "$SCRIPT_DIR/.claude-linux/settings.json" "$HOME/.claude/settings.json"
 link_file "$SCRIPT_DIR/.claude-linux/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
+# コンシェルジュ（fish 関数 concierge）の指示。overlay 側が自分の指示へ張り替えることがある
+link_file "$SCRIPT_DIR/.claude-linux/concierge-prompt.md" "$HOME/.claude/concierge-prompt.md"
 
 # Claude Code - plugins（claude-plugins-official）
 PLUGINS=(
