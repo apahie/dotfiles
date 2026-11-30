@@ -130,7 +130,10 @@ tmux send-keys -t "$pane" '<起動コマンド>' Enter
 - レビュー：`review-pr <PR の URL>`
   - fish 関数で、中身は `claude --permission-mode auto "/pr-review-flow <PR>" --worktree`
   - 依頼の節には、PR の URL だけを書く
-- 調査、相談、回答案：`claude --permission-mode auto "~/.local/state/concierge/sessions/<名前>.md を読んで、「依頼」の節に取りかかってください。" --worktree`
+- 調査、相談、回答案：`claude --permission-mode auto (sed -n '/^## 依頼/,$p' ~/.local/state/concierge/sessions/<名前>.md | string collect) --worktree`
+  - 作業ファイルの依頼の節を、最初の発話として渡す。ファイルを読ませる形にすると、ウィンドウの画面に依頼の中身が出ない
+  - `string collect` で、複数行の節を一つの引数にする
+  - `send-keys` で送るときは、コマンドの中のシングルクォートを `'\''` にする。そのまま `'<起動コマンド>'` に入れると bash のクォートが途中で閉じ、`$p` が空に展開されて sed が失敗する
   - 指示はスクラッチパッドではなく作業ファイルに書く。スクラッチパッドはこのセッションが終わると消え、立て直したセッションが指示を読み返せなくなる
   - 作業場所は対象のリポジトリにする
 
