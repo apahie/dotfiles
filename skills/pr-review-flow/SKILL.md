@@ -37,6 +37,7 @@ PR レビューを (1) 最新コードの同期 → (2) 多観点レビュー �
   FETCH_HEAD でなく headRefOid を直接指定するのは、`gh pr view` で取得したメタデータ（files 一覧・差分範囲）と同じコミットをレビューするためである。FETCH_HEAD は他の fetch で上書きされうる可変の参照だが、headRefOid は不変のコミット ID なので、メタデータを取った時点の head に決定論的にピン留めできる。checkout が失敗するのは、その OID のコミットがローカルに無いとき、つまり `gh pr view` と fetch の間に PR が force-push されたときである。再 fetch しても旧 OID は取れないので、`gh pr view` から headRefOid を取り直して fetch → checkout をやり直す。これが保証するのは「最新の head」ではなく、files 一覧や差分範囲と同一の SHA を一貫してレビューすることである。
 - **submodule を使うリポジトリ**（environment-config や cas-tf-modules を参照する構成など）では、作業ツリーで `git submodule update --init --recursive` を実行して submodule も最新の参照に合わせる。これを怠ると、参照先モジュールの変更を含む PR を正しく読めない。
 - レビュー対象の差分範囲を確定する: `git fetch origin <baseRefName>` の後、`git diff --stat origin/<baseRefName>...<headRefOid>` の変更ファイル一覧が `gh pr view` の files と一致することを確認する。headRefOid を指定するので、checkout の前でも後でも同じ範囲になる。head を checkout した後は作業ツリーに差分が無いため、`git diff` 単体では変更を特定できない。
+  再レビューで、前回レビューしてからの変更だけを見るときは、`origin/<baseRefName>` の代わりに前回レビューした commit を起点にし、手順3と手順4もこの起点にそろえる。前回の commit は、自分のレビューの `commit_id`（`gh api repos/<owner>/<repo>/pulls/<N>/reviews`）で分かる。その commit が head の祖先でない（force-push で書き換えられた）ときは、増分を取れないので base からの差分に戻す。祖先かどうかは `git merge-base --is-ancestor <前回の commit> <headRefOid>` で確かめる。
 - モード c で修正した場合は、作業ツリーが消える前に push 済みであることを確認する。detached HEAD のコミットは、worktree を消すと参照が失われる。
 
 ## 3. 意図の復元と照合
@@ -148,7 +149,7 @@ PR レビューを (1) 最新コードの同期 → (2) 多観点レビュー �
   - 重要・提案: 同形式で重大度順に
   各指摘に観点名（どの agent が出したか）と `file:line` を必ず添える。差分から一意に決まらない解釈は【推測】、確認にリポジトリ外の情報が要るものは【未検証】と付ける。
   「読む前に知っておくこと」はずれの有無にかかわらず出す。ずれが検出されなかった PR でも、差分に映らない影響範囲を先に知っているかどうかで、同じ時間で気付ける量が変わる。
-- **b. PR にインラインコメントを Pending で残す**: a の指摘を該当行に置き、送信前の下書きとして残す。`gh pr comment` と `gh pr review` は行単位のコメントに対応していないため `gh api` を使い、Reviews API で全指摘を 1 レビューにまとめる。指摘ごとの単発投稿（`POST .../pulls/<N>/comments`）は下書きにできず、通知も指摘の数だけ飛ぶ。`event` を省略して POST すると、レビューは PENDING 状態で作られる:
+- **b. PR にインラインコメントを Pending で残す**: a の指摘を該当行に置き、送信前の下書きとして残す。文面は a の指摘を流用せず、作者に向けて書き直す（後述）。`gh pr comment` と `gh pr review` は行単位のコメントに対応していないため `gh api` を使い、Reviews API で全指摘を 1 レビューにまとめる。指摘ごとの単発投稿（`POST .../pulls/<N>/comments`）は下書きにできず、通知も指摘の数だけ飛ぶ。`event` を省略して POST すると、レビューは PENDING 状態で作られる:
 
   ```
   gh api repos/<owner>/<repo>/pulls/<N>/reviews --input - <<'EOF'
@@ -160,9 +161,10 @@ PR レビューを (1) 最新コードの同期 → (2) 多観点レビュー �
   ```
 
   `event` を付けるとその場で送信され、通知も飛ぶ。Pending のあいだはレビュワー本人にしか見えないので、GitHub の UI で文面を直したり指摘を削ったりしてから送信できる。送信はレビュワーの操作であり、こちらからは行わない。求められたときだけ `gh api repos/<owner>/<repo>/pulls/<N>/reviews/<review_id>/events -f event=COMMENT` を叩く。下書きを捨てるときは `gh api -X DELETE repos/<owner>/<repo>/pulls/<N>/reviews/<review_id>` である。
-  Pending レビューは 1 ユーザーにつき 1 PR で 1 本しか持てない。作成前に `gh api repos/<owner>/<repo>/pulls/<N>/reviews --jq '.[] | select(.state == "PENDING") | .id'` で既存を確認する。残っている状態で作ると 422 で失敗するため、前回の下書きが残っていることを伝えて、送信するか捨てるかを決めてもらう。
-  削除された行への指摘は `side` を `LEFT` にする。Reviews API は diff のハンクに現れる行にしかコメントできず、ハンク外の行に付けると 422 で失敗する。ハンクに含まれない行や変更していないファイルへの指摘は、レビュー本文（`body`）にまとめる。`gh pr comment` の全体コメントは投稿した時点で公開されるので、Pending で揃えている指摘と混ぜない。
-  指摘の内容は、作成前に提示して確認を取る。Pending は公開の一歩手前だが、GitHub 側には書き込まれる。
+  Pending レビューは 1 ユーザーにつき 1 PR で 1 本しか持てない。作成前に `gh api repos/<owner>/<repo>/pulls/<N>/reviews --jq '.[] | select(.state == "PENDING") | .id'` で既存を確認する。残っている状態で上の POST を送ると 422 で失敗するので、既存の Pending には GraphQL の `addPullRequestReviewThread(input: {pullRequestReviewId, path, line, side: RIGHT, body})` で指摘を足す（複数行は `startLine` と `startSide` も渡す）。レビュワーが画面で書いた下書きも残る。`pullRequestReviewId` はレビューの `node_id`（`PRR_...`）で、`gh api repos/<owner>/<repo>/pulls/<N>/reviews/<review_id> --jq .node_id` で取れる。
+  削除された行への指摘は `side` を `LEFT` にする。Reviews API は diff のハンクに現れる行にしかコメントできず、ハンク外の行に付けると 422 で失敗する。原因の行がハンクの外にあるときは、その問題を持ち込んだハンク内の行に付け、本文で原因の行（`file:line`）を指す。ハンクの範囲は `git diff -U0 origin/<baseRefName>...<headRefOid>` のハンク見出しで確かめる。差分の中に結びつく行が無い指摘（変更していないファイルの既存の問題など）だけを、レビュー本文（`body`）にまとめる。`gh pr comment` の全体コメントは投稿した時点で公開されるので、Pending で揃えている指摘と混ぜない。
+  文面は、書く直前に `japanese-tech-writing` スキルを読み込んでから書く。a の指摘は、レビュワーが判断するための形（観点名、根拠の列挙）なので、作者にはそのまま向かない。作者が最初の 2 行だけを読んで直すべきことを掴めるよう、冒頭で何が壊れるかと、なぜ困るかを言い切る。作者が直すのに要らない識別子（内部の変数名、確認に使った経路）は書かない。
+  作成前の確認は取らない。Pending はレビュワー本人にしか見えず、送る前に画面で直せるので、確認を挟むと同じ守りを二重にかけて待ちだけが増える。作ったあとで、付けた位置と文面の全文を報告する。直しを頼まれたら、GraphQL の `updatePullRequestReviewComment(input: {pullRequestReviewCommentId, body})` で直す。REST の PATCH は Pending のコメントに 404 を返す。`pullRequestReviewCommentId` は、`gh api repos/<owner>/<repo>/pulls/<N>/reviews/<review_id>/comments` の `node_id`（`PRRC_...`）である。
   手順3の照合結果は、そのまま投稿しない。ずれの指摘は相手が書いた説明への指摘であり、復元が誤っていたときの棄却コストをレビューイに転嫁することになる。議題にすべきものはレビュワーが判断し、自分の言葉で書く。
 - **c. コードに修正を反映する**: review-pr の指摘のうち明確な修正（バグ修正・簡素化など）を作業ツリーに適用する。適用範囲を提示して確認を取ってから、小さくこまめにコミットする。意図レベルの判断が要る修正（仕様の解釈が分かれるもの）は勝手に入れず、指摘として残す。
   作業ツリーは detached HEAD のため、コミットしただけでは PR に反映されない。`git push origin HEAD:<headRefName>` で PR ブランチへ push するところまで行う。push 後は修正した観点だけ review-pr を再実行し、指摘が解消したことを確認する。fork からの PR（isCrossRepository が true）は origin へ push できないため、修正は適用せず指摘として返す。
