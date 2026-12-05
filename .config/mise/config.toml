@@ -36,5 +36,5 @@ echo "==> mise upgrade"
 mise upgrade
 echo "==> スキルのインストール・アップデート (APM)"
 apm install -g
-apm deps update -g
+apm update -g --yes
 """
