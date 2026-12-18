@@ -19,6 +19,8 @@ dependencies:
     - ~/.apm/skills-private/cognitive-rhythm-writing
     - ~/.apm/skills-private/create-issue
     - ~/.apm/skills-private/polish-issue
+    # 外に出す文と報告の結論を、書いた本人とは別のエージェントに一次の資料で確かめさせる。
+    - ~/.apm/skills-private/verify-claims
     # PR レビュー統合フロー。当リポジトリが正で、kuhonji/platform-tools/skills 側は
     # ローカルで検証したものを後から反映する。
     - ~/.apm/skills-private/pr-review-flow
