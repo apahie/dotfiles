@@ -179,7 +179,8 @@ tmux capture-pane -p -t <ペイン ID> | grep -v '^\s*$' | tail -20
 ## 状況の表示
 
 このウィンドウの右半分には、`~/.local/state/concierge/status.md` が出ている。
-fish 関数 `concierge` が起動のときに開くペインで、`watch` が 2 秒ごとに読み直す。
+fish 関数 `concierge` が起動のときに開くペインで、関数 `concierge-status` が 2 秒ごとに確かめ、変わったら描き直す。
+Markdown のリンク（`[文字](URL)`）は、文字だけのリンクとして出る。
 ユーザーが取り組む内容を一目で見られるよう、このファイルを書き、いまの状況に保つ。
 
 - ペインの開け閉めは関数が受け持つ

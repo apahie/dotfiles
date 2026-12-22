@@ -10,8 +10,9 @@ function concierge --description 'コンシェルジュ（取りまとめ役）�
     set -q VAULT_NAME; and set vault $VAULT_NAME
     cd ~/workspace/$vault; or return 1
     # 右半分に、このセッションが書く状況（status.md）を出す。コンシェルジュと一緒に開き、終わったら閉じる
+    # 表示は関数 concierge-status が受け持ち、Markdown のリンクを文字だけのリンクにする
     set -l status_pane
-    set -q TMUX_PANE; and set status_pane (tmux split-window -d -h -l 50% -t $TMUX_PANE -P -F '#{pane_id}' 'watch -t -n 2 cat ~/.local/state/concierge/status.md')
+    set -q TMUX_PANE; and set status_pane (tmux split-window -d -h -l 50% -t $TMUX_PANE -P -F '#{pane_id}' concierge-status)
     claude --permission-mode auto -n concierge --append-system-prompt $prompt
     if test -n "$status_pane"
         tmux kill-pane -t $status_pane
