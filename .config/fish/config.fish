@@ -1,6 +1,10 @@
 # mise は tmux より先に activate する（tmux が mise 管理版で起動するように）
 ~/.local/bin/mise activate fish | source
 
+# Claude Code の一時ファイル（スクラッチパッドなど）を、再起動で空になる /tmp の外に置く
+# 会話の記録と同じ期間だけ残り、Claude Code が一緒に消す
+set -gx CLAUDE_CODE_TMPDIR ~/.local/state/claude-tmp
+
 # tmux: claude セッションに入る（なければ作る。残っていれば attach する）
 # WSL 初回起動時は systemd の準備完了を待ってから tmux を起動する。
 # VM が止まって systemd の起動が終わらないことがあるので、待ちは 60 秒で打ち切る

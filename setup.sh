@@ -116,6 +116,8 @@ link_file "$SCRIPT_DIR/.config/starship.toml" "$HOME/.config/starship.toml"
 # fish
 link_file "$SCRIPT_DIR/.config/fish/config.fish" "$HOME/.config/fish/config.fish"
 link_file "$SCRIPT_DIR/.config/fish/functions" "$HOME/.config/fish/functions"
+# config.fish の CLAUDE_CODE_TMPDIR が指す、Claude Code の一時ファイルの置き場
+mkdir -p -m 700 "$HOME/.local/state/claude-tmp"
 
 # nvim
 link_file "$SCRIPT_DIR/.config/nvim" "$HOME/.config/nvim"
